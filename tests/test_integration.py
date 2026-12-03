@@ -245,6 +245,28 @@ async def test_smoke_device_gets_smoke_entities_only(hass: HomeAssistant, fake_a
     assert {"sm1_smoke", "sm1_co", "sm1_needs_cleaning", "sm1_end_of_life",
             "sm1_smoke_value"} <= smoke_ids
     assert hass.states.get(_eid(hass, "sm1_smoke_value", "sensor")).state == "3296"
+    battery = _eid(hass, "sm1_battery", "sensor")
+    assert hass.states.get(battery).state == "100"
+    assert hass.states.get(battery).attributes["unit_of_measurement"] == "%"
+    assert "aq1_battery" not in {e.unique_id for e in reg.entities.values()}
+
+
+async def test_battery_level_push(hass: HomeAssistant, fake_api) -> None:
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    battery = _eid(hass, "sm1_battery", "sensor")
+    coordinator._handle_push(
+        {"action": "update", "modelKey": "sensor", "id": "sm1"},
+        {"batteryStatus": {"percentage": 91}},
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(battery).state == "91"
+    coordinator._handle_push(
+        {"action": "update", "modelKey": "sensor", "id": "sm1"},
+        {"batteryStatus": {"percentage": None}},
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(battery).state == "unknown"
 
 
 async def test_smoke_status_push(hass: HomeAssistant, fake_api) -> None:

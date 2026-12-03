@@ -10,8 +10,9 @@ built-in UniFi Protect integration does not expose yet:
 - **USL Smoke**: **Smoke** and **Carbon monoxide** binary sensors (from the
   detector's live `smokeStatus`, backed by Protect's alarm events); diagnostic
   sensors for battery low, needs cleaning, smoke / CO sensor fault, end of life,
-  self-test running and alarm silenced; raw smoke and CO sensor values; an
-  **Alarm** event entity (smoke / CO) and a **Maintenance** event entity.
+  self-test running and alarm silenced; battery level (%); raw smoke and CO
+  sensor values; an **Alarm** event entity (smoke / CO) and a **Maintenance** event
+  entity.
 
 It is read-only and talks to the Protect console on your LAN: it logs in with a
 local UniFi OS account, polls every 60 s, and listens to Protect's live update

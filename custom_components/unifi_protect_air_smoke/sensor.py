@@ -137,6 +137,14 @@ SMOKE_VALUES: tuple[SensorEntityDescription, ...] = (
 )
 _SMOKE_VALUE_KEYS = {"smoke_value": "smokeValue", "co_value": "coValue"}
 
+BATTERY = SensorEntityDescription(
+    key="battery",
+    device_class=SensorDeviceClass.BATTERY,
+    native_unit_of_measurement=PERCENTAGE,
+    entity_category=EntityCategory.DIAGNOSTIC,
+    state_class=SensorStateClass.MEASUREMENT,
+)
+
 
 def read_metric(
     raw: Mapping[str, Any], keys: tuple[str, ...]
@@ -171,7 +179,10 @@ async def async_setup_entry(
         coordinator: ProtectCoordinator, sensor_id: str, kind: str, raw: dict[str, Any]
     ) -> Iterable[SensorEntity]:
         if kind == KIND_SMOKE:
-            return [SmokeValueSensor(coordinator, sensor_id, d) for d in SMOKE_VALUES]
+            return [
+                BatterySensor(coordinator, sensor_id, BATTERY),
+                *(SmokeValueSensor(coordinator, sensor_id, d) for d in SMOKE_VALUES),
+            ]
         if kind != KIND_AIR:
             return []
         return [
@@ -209,4 +220,18 @@ class SmokeValueSensor(ProtectSensorEntity, SensorEntity):
         value = status.get(_SMOKE_VALUE_KEYS[self.entity_description.key])
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             return value
+        return None
+
+
+class BatterySensor(ProtectSensorEntity, SensorEntity):
+    """Battery level reported by a USL Smoke."""
+
+    @property
+    def native_value(self) -> int | None:
+        status = self.raw.get("batteryStatus")
+        if not isinstance(status, Mapping):
+            return None
+        value = status.get("percentage")
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return round(value)
         return None
